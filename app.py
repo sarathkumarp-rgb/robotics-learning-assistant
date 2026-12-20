@@ -42,15 +42,31 @@ def get_drive_files():
 
     service = connect_drive()
 
-    folder_id = st.secrets["drive_folder_id"]
+    root_folder = st.secrets["drive_folder_id"]
 
-    results = service.files().list(
-        q=f"'{folder_id}' in parents and trashed=false",
-        pageSize=100,
-        fields="files(id, name, mimeType, description)"
-    ).execute()
+    all_files = []
 
-    return results.get("files", [])
+    def scan_folder(folder_id):
+
+        results = service.files().list(
+            q=f"'{folder_id}' in parents and trashed=false",
+            pageSize=100,
+            fields="files(id, name, mimeType, description)"
+        ).execute()
+
+        for file in results.get("files", []):
+
+            if file["mimeType"] == "application/vnd.google-apps.folder":
+
+                scan_folder(file["id"])
+
+            else:
+
+                all_files.append(file)
+
+    scan_folder(root_folder)
+
+    return all_files
 
 
 # Download file
